@@ -24,6 +24,11 @@ button,input,select{font:inherit;color:inherit}
 .vistas a{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;text-align:center;font:700 18px/1.2 Georgia,serif;color:var(--gray);text-decoration:none;border-bottom:3px solid var(--line)}
 .vistas a:hover{color:var(--ink)}
 .vistas a[aria-current]{color:var(--ink);border-color:var(--rust)}
+.vistas a[data-v=nino]{flex-direction:column;gap:6px;padding:10px 8px;background:#fbe6e2;color:#a93424;border-color:#efb8ae;border-radius:6px 6px 0 0}
+.vistas a[data-v=nino] span{background:#c0412f;color:#fff;font:700 13px/1.2 Arial,sans-serif;padding:4px 10px;border-radius:12px;white-space:nowrap}
+.vistas a[data-v=nino]:hover{background:#f7d5ce}
+.vistas a[data-v=nino][aria-current]{background:#c0412f;color:#fff;border-color:#c0412f}
+.vistas a[data-v=nino][aria-current] span{background:#fff;color:#a93424}
 main[hidden]{display:none}
 #s-nino{margin-top:28px}
 .aviso{max-width:600px;margin:22px auto 0;background:var(--card);border-left:4px solid var(--rust);border-radius:4px;padding:12px 16px;font-size:15px;line-height:1.45}
@@ -211,7 +216,7 @@ svg text{font-family:"Helvetica Neue",Arial,sans-serif}
 <div class="header-divider"></div>
 <div class="date-published">Datos al <span id="fecha"></span></div>
 </header>
-<nav class="vistas" aria-label="Partes del observatorio"><a href="#obras" data-v="obras">Obras públicas</a><a href="#emergencias" data-v="nino">Emergencias y desastres</a></nav>
+<nav class="vistas" aria-label="Partes del observatorio"><a href="#obras" data-v="obras">Obras públicas</a><a href="#emergencias" data-v="nino">Emergencias y desastres<span>Fenómeno El Niño</span></a></nav>
 <main id="v-obras">
 <div class="col"><div class="aviso">Esta parte solo cuenta los <b>proyectos de inversión</b>, como obras y equipamiento. No incluye planillas ni otros gastos corrientes.</div></div>
 
@@ -430,23 +435,26 @@ function sankey(C, fl, op) {
     for (const n of N) { n.w = Math.max(1, n.p/T*BW); n.s = Math.max(n.min, n.w+hue)+libre; n.cx = x+n.s/2; n.x = n.cx-n.w/2; n.bx = u; u += n.p/T*BW; x += n.s; n.av = n.p ? Math.min(100, n.d/n.p*100) : 0;
       n.ls2 = lineas(n.n, n.s-6, fb); n.so = lineas(sol(n.p), n.s-6, fr); n.alto = fn+6+(n.ls2.length+n.so.length)*(fs+3); } }
   let v = 0; A.forEach(n => { n.col = n.resto ? RESTO : n.n === 'Endeudamiento' ? DEUDA : VERDES[v++ % VERDES.length]; }); B.forEach((n, i) => { n.col = n.resto ? RESTO : o.fam ? o.fam.color(n, B) : DEST[i % DEST.length]; });
-  const y0 = 38+Math.max(...A.map(n => n.alto)), y1 = y0+bar+h1, y2 = y1+bar+h2, H = y2+bar+48+Math.max(...B.map(n => n.alto));
+  const fr2 = mv ? 36 : 42, y0 = fr2+16+Math.max(...A.map(n => n.alto)), y1 = y0+bar+h1, y2 = y1+bar+h2, H = y2+bar+22+fr2+Math.max(...B.map(n => n.alto));
   C.style.position = 'relative';
   const s = lienzo(C, W, H, o.titulo).attr('class', 'sk');
+  // cajas de color: verde para el origen del dinero y azul para el destino, con el título en una franja llena
+  for (const [y, h, yf, col, suave, t] of [[0, y0, 0, '#23774f', '#e3f2ea', 'De dónde viene'], [y2+bar, H-y2-bar, H-fr2, '#1f3f8a', '#e3ebfb', 'A dónde va']]) {
+    s.append('rect').attr('x', 0).attr('y', y).attr('width', W).attr('height', h).attr('rx', 6).attr('fill', suave);
+    s.append('rect').attr('x', 0).attr('y', yf).attr('width', W).attr('height', fr2).attr('rx', 6).attr('fill', col);
+    txt(s, W/2, yf+fr2/2+(mv ? 7 : 8), t, {a:'middle', s:mv ? 20 : 24, b:1, g:1, c:'#fff'}); }
   const cinta = (xa, xb, ya, yb, w) => { const c = t => xa+(xb-xa)*t*t*(3-2*t), P = d3.range(0, 1.001, .04); return {c, ya, yb, w, dx:xb-xa, d:d3.line()([...P.map(t => [c(t), ya+(yb-ya)*t]), ...[...P].reverse().map(t => [c(t)+w, ya+(yb-ya)*t])])+'Z'}; };
   const F = [...A.map(n => ({n, arriba:1, ...cinta(n.x, n.bx, y0+bar, y1, n.w)})), ...B.map(n => ({n, arriba:0, ...cinta(n.bx, n.x, y1+bar, y2, n.w)}))];
   const R = s.selectAll(null).data(F).join('path').attr('d', f => f.d).attr('fill', f => f.n.col).attr('opacity', .3);
   for (const n of A) { s.append('rect').attr('x', n.x).attr('y', y0).attr('width', n.w).attr('height', bar).attr('fill', n.col); s.append('rect').attr('x', n.bx).attr('y', y1).attr('width', n.w+.5).attr('height', bar).attr('fill', n.col); }
   for (const n of B) s.append('rect').attr('x', n.x).attr('y', y2).attr('width', n.w).attr('height', bar).attr('fill', n.col);
-  txt(s, W/2, 18, 'De dónde viene', {a:'middle', s:mv ? 19 : 22, b:1, g:1, c:'#1f1d1a'});
-  txt(s, W/2, H-7, 'A dónde va', {a:'middle', s:mv ? 19 : 22, b:1, g:1, c:'#1f1d1a'});
   if (bx > 135) { txt(s, bx-12, y1+2, sol(T), {a:'end', s:Math.min(17, 17*(bx-16)/ancho(sol(T), '700 17px Arial')), b:1, c:'#1f1d1a'}); txt(s, bx-12, y1+19, o.pie, {a:'end', s:13}); }
   const etiqueta = (n, y, c) => { const P = p100(n.p/T*100).replace('menos de ', '<'); txt(s, n.cx, y += fn-4, P, {a:'middle', s:fn, b:1, c}); y += 4; for (const t of n.ls2) txt(s, n.cx, y += fs+3, t, {a:'middle', s:fs, b:1, c:'#1f1d1a'}); for (const t of n.so) txt(s, n.cx, y += fs+3, t, {a:'middle', s:fs-1, c:'#4a4741'}); };
-  for (const n of A) etiqueta(n, y0-n.alto-4, n.resto ? '#7a756b' : n.col === DEUDA ? DEUDA : '#2b7a55');
+  for (const n of A) etiqueta(n, y0-n.alto-4, n.resto ? '#625d54' : n.col === DEUDA ? '#b93022' : '#1f6b47');
   for (const n of B) etiqueta(n, y2+bar+8, '#1f1d1a');
   // al tocar una cinta se ve de qué fuentes sale, o a qué obras va, ese dinero
   const cruce = f => { const k = f.arriba ? 'b' : 'a', M = {}; for (const l of f.n.ls) M[l[k]] = (M[l[k]] || 0)+l.p; return Object.entries(M).sort((u, v) => v[1]-u[1]).slice(0, 3).map(([i, p]) => `${(f.arriba ? o.usos : o.rubros)[i]}: ${p100(p/f.n.p*100)}`).join('<br>'); };
-  s.selectAll(null).data(F).join('rect').attr('x', f => f.n.cx-f.n.s/2).attr('y', f => f.arriba ? 30 : y1+bar).attr('width', f => f.n.s).attr('height', f => f.arriba ? y1-30 : H-y1-bar).attr('fill', 'transparent')
+  s.selectAll(null).data(F).join('rect').attr('x', f => f.n.cx-f.n.s/2).attr('y', f => f.arriba ? fr2 : y1+bar).attr('width', f => f.n.s).attr('height', f => f.arriba ? y1-fr2 : H-fr2-y1-bar).attr('fill', 'transparent')
     .on('pointermove pointerdown', (ev, f) => { R.attr('opacity', g => g.n === f.n ? .5 : .16); verTip(ev, `<b>${f.n.n}</b><br>Presupuesto: ${sol(f.n.p)} (${p100(f.n.p/T*100)} del PIM)<br>Gastado: ${sol(f.n.d)} (${pc(f.n.av)})<br><span>${f.arriba ? 'Va sobre todo a:' : 'Viene sobre todo de:'}<br>${cruce(f)}</span>`); })
     .on('pointerleave', () => { noTip(); R.attr('opacity', .3); });
   // rayas en movimiento: la cantidad depende del tamaño de la cinta y la velocidad, de cuánto se ha gastado
